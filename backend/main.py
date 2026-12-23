@@ -30,6 +30,15 @@ app.include_router(classification_router)
 app.include_router(clustering_router)
 
 
+@app.get("/")
+def home():
+    return {
+        "message": "CityCare Backend is running successfully!",
+        "status": "Online",
+        "docs": "/docs"
+    }
+
+
 @app.get("/api/health")
 def health_check():
     return {"status": "ok", "app": "CityCare", "tagline": "Smarter Cities, Better Maintenance."}
