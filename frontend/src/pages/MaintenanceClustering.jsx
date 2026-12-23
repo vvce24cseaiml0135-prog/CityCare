@@ -76,6 +76,25 @@ export default function MaintenanceClustering() {
 
   return (
     <div className="space-y-6">
+      <div className="bg-navy-50 border border-navy-100 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div>
+          <span className="font-semibold text-navy-900 block">Problem</span>
+          <span className="text-slate-600">Group zones/assets with similar maintenance patterns (unsupervised).</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Input & Algorithm</span>
+          <span className="text-slate-600">Scaled numeric & encoded categorical features → K-Means Clustering.</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Output</span>
+          <span className="text-slate-600">Cluster groups, Silhouette Score, Inertia, and 2D PCA plot.</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Civic Impact</span>
+          <span className="text-slate-600">Identifies high-demand vs low-demand zones for targeted maintenance.</span>
+        </div>
+      </div>
+
       <ChartCard
         title="Member 3: Maintenance Pattern Clustering (K-Means)"
         subtitle="Unsupervised grouping of urban assets and zones based on maintenance features"

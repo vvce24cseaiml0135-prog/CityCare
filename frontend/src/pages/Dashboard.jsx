@@ -326,6 +326,48 @@ export default function Dashboard({ onNavigate, onDatasetLoaded }) {
       >
         <DataTable columns={data.columns} rows={data.recent_requests} maxRows={10} />
       </ChartCard>
+
+      {/* Simple Data-Driven Recommendations */}
+      <ChartCard
+        title="Infrastructure Priority & Recommendations"
+        subtitle="Actionable insights derived from the active dataset"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p className="text-xs font-semibold text-navy-700 uppercase">Highest Demand Zone</p>
+            <p className="text-base font-bold text-navy-900 mt-1">
+              {data.zone_counts?.[0]?.zone || 'N/A'}
+            </p>
+            <p className="text-xs text-slate-600 mt-1">
+              {data.zone_counts?.[0]
+                ? `${data.zone_counts[0].count} requests recorded — prioritize preventive inspection teams here.`
+                : 'Upload a dataset with a zone/area column to identify hotspot zones.'}
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p className="text-xs font-semibold text-teal-700 uppercase">Top Complaint Category</p>
+            <p className="text-base font-bold text-navy-900 mt-1">
+              {data.category_counts?.[0]?.name || 'N/A'}
+            </p>
+            <p className="text-xs text-slate-600 mt-1">
+              {data.category_counts?.[0]
+                ? `${data.category_counts[0].count} total complaints — allocate specialized repair crews and materials.`
+                : 'Upload a dataset with a category column to see top complaint types.'}
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p className="text-xs font-semibold text-indigo-700 uppercase">Cluster-Based Planning</p>
+            <p className="text-base font-bold text-navy-900 mt-1">
+              {cluSummary?.trained ? `${cluSummary.n_clusters} Maintenance Groups` : 'Pending Clustering'}
+            </p>
+            <p className="text-xs text-slate-600 mt-1">
+              {cluSummary?.trained
+                ? `K-Means grouped assets (Silhouette: ${cluSummary.silhouette_score}). Focus on high-demand clusters first.`
+                : 'Run Maintenance Clustering to group zones by workload and repair duration.'}
+            </p>
+          </div>
+        </div>
+      </ChartCard>
     </div>
   );
 }

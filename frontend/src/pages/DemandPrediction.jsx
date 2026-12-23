@@ -112,6 +112,25 @@ export default function DemandPrediction() {
 
   return (
     <div className="space-y-6">
+      <div className="bg-navy-50 border border-navy-100 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div>
+          <span className="font-semibold text-navy-900 block">Problem</span>
+          <span className="text-slate-600">Predict continuous maintenance demand or repair duration.</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Input & Algorithm</span>
+          <span className="text-slate-600">Structured attributes → Linear Regression, Decision Tree, Random Forest.</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Output</span>
+          <span className="text-slate-600">Predicted numeric demand + MAE, RMSE, and R² comparison.</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Civic Impact</span>
+          <span className="text-slate-600">Helps departments schedule crews and budget before backlogs grow.</span>
+        </div>
+      </div>
+
       {/* Configuration Panel */}
       <ChartCard
         title="Member 1: Maintenance Demand Prediction (Regression)"

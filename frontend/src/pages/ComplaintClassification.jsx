@@ -111,6 +111,25 @@ export default function ComplaintClassification() {
 
   return (
     <div className="space-y-6">
+      <div className="bg-navy-50 border border-navy-100 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div>
+          <span className="font-semibold text-navy-900 block">Problem</span>
+          <span className="text-slate-600">Classify service requests into infrastructure categories.</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Input & Algorithm</span>
+          <span className="text-slate-600">Structured attributes → Logistic Regression, Decision Tree, Random Forest.</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Output</span>
+          <span className="text-slate-600">Predicted category + Accuracy, Precision, Recall, F1, Confusion Matrix.</span>
+        </div>
+        <div>
+          <span className="font-semibold text-navy-900 block">Civic Impact</span>
+          <span className="text-slate-600">Automates routing of complaints to the right municipal department.</span>
+        </div>
+      </div>
+
       <ChartCard
         title="Member 2: Complaint Classification (Supervised)"
         subtitle="Train Logistic Regression, Decision Tree, and Random Forest on structured attributes (no NLP)"
