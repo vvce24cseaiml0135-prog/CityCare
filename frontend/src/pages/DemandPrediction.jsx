@@ -1,0 +1,281 @@
+import { useEffect, useState } from 'react';
+import { Award, Play, Sparkles, TrendingUp } from 'lucide-react';
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import ChartCard from '../components/ChartCard';
+import DataTable from '../components/DataTable';
+import { api } from '../services/api';
+
+export default function DemandPrediction() {
+  const [summary, setSummary] = useState(null);
+  const [targetCol, setTargetCol] = useState('');
+  const [featureCols, setFeatureCols] = useState([]);
+  const [training, setTraining] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+
+  const [inputs, setInputs] = useState({});
+  const [prediction, setPrediction] = useState(null);
+  const [predicting, setPredicting] = useState(false);
+
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const sum = await api.getDatasetSummary();
+        setSummary(sum);
+        if (sum.numerical_columns.length > 0) {
+          const defaultTarget =
+            sum.numerical_columns.find((c) => c.toLowerCase().includes('demand')) ||
+            sum.numerical_columns.find((c) => c.toLowerCase().includes('duration')) ||
+            sum.numerical_columns[0];
+          setTargetCol(defaultTarget);
+          setFeatureCols(
+            sum.columns.filter(
+              (c) => c !== defaultTarget && !c.toLowerCase().includes('id') && !c.toLowerCase().includes('date')
+            )
+          );
+        }
+        const status = await api.getRegressionStatus();
+        if (status.trained) {
+          setResult(status);
+          const initInputs = {};
+          status.feature_schema?.forEach((f) => {
+            initInputs[f.name] = f.default;
+          });
+          setInputs(initInputs);
+        }
+      } catch {
+        // No dataset
+      }
+    };
+    init();
+  }, []);
+
+  const toggleFeature = (col) => {
+    setFeatureCols((prev) =>
+      prev.includes(col) ? prev.filter((c) => c !== col) : [...prev, col]
+    );
+  };
+
+  const handleTrain = async () => {
+    setTraining(true);
+    setError('');
+    setPrediction(null);
+    try {
+      const res = await api.trainRegression({
+        feature_cols: featureCols,
+        target_col: targetCol,
+        test_size: 0.2,
+      });
+      setResult(res);
+      const initInputs = {};
+      res.feature_schema?.forEach((f) => {
+        initInputs[f.name] = f.default;
+      });
+      setInputs(initInputs);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setTraining(false);
+    }
+  };
+
+  const handlePredict = async (e) => {
+    e.preventDefault();
+    setPredicting(true);
+    setError('');
+    try {
+      const res = await api.predictRegression(inputs);
+      setPrediction(res);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPredicting(false);
+    }
+  };
+
+  if (!summary) {
+    return (
+      <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">
+        Please upload a dataset or load the synthetic demo dataset in Dataset Management first.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Configuration Panel */}
+      <ChartCard
+        title="Member 1: Maintenance Demand Prediction (Regression)"
+        subtitle="Select target and features to train Linear Regression, Decision Tree, and Random Forest"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-2">
+              Target Column (Numerical)
+            </label>
+            <select
+              value={targetCol}
+              onChange={(e) => {
+                setTargetCol(e.target.value);
+                setFeatureCols((prev) => prev.filter((c) => c !== e.target.value));
+              }}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
+              {summary.numerical_columns.map((col) => (
+                <option key={col} value={col}>
+                  {col}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-xs font-semibold text-slate-700 uppercase mb-2">
+              Input Features ({featureCols.length} selected)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {summary.columns
+                .filter((c) => c !== targetCol)
+                .map((col) => {
+                  const selected = featureCols.includes(col);
+                  return (
+                    <button
+                      key={col}
+                      type="button"
+                      onClick={() => toggleFeature(col)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                        selected
+                          ? 'bg-navy-800 text-white border-navy-800'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {col}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 flex items-center gap-4">
+          <button
+            onClick={handleTrain}
+            disabled={training || !targetCol || featureCols.length === 0}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-medium transition-colors"
+          >
+            <Play className="w-4 h-4" />
+            {training ? 'Training Models...' : 'Train & Compare Regression Models'}
+          </button>
+          {error && <span className="text-sm text-rose-600">{error}</span>}
+        </div>
+      </ChartCard>
+
+      {result && (
+        <>
+          {/* Best Model Banner */}
+          <div className="bg-navy-900 text-white rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-teal-600">
+                <Award className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs text-teal-200 uppercase font-semibold">Best Performing Model</p>
+                <p className="text-lg font-bold">{result.best_model}</p>
+              </div>
+            </div>
+            <div className="text-xs text-slate-300">
+              Trained on {result.train_samples} samples • Evaluated on {result.test_samples} test samples • Saved via Joblib
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <ChartCard title="Model Comparison" subtitle="Lower MAE/RMSE and higher R² indicate better fit">
+              <DataTable columns={['model', 'mae', 'rmse', 'r2_score']} rows={result.metrics} />
+            </ChartCard>
+
+            {result.actual_vs_predicted && (
+              <ChartCard title="Actual vs Predicted" subtitle={`Test set comparison for ${result.target_col}`}>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={result.actual_vs_predicted}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="index" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="actual" stroke="#0f2037" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="predicted" stroke="#0d9488" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </ChartCard>
+            )}
+          </div>
+
+          {/* Prediction Interface */}
+          <ChartCard title="Predict Maintenance Demand" subtitle="Enter structured feature values to get a real-time prediction">
+            <form onSubmit={handlePredict} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {result.feature_schema?.map((f) => (
+                  <div key={f.name}>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{f.name}</label>
+                    {f.type === 'numeric' ? (
+                      <input
+                        type="number"
+                        step="any"
+                        value={inputs[f.name] ?? ''}
+                        onChange={(e) => setInputs({ ...inputs, [f.name]: e.target.value })}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    ) : (
+                      <select
+                        value={inputs[f.name] ?? ''}
+                        onChange={(e) => setInputs({ ...inputs, [f.name]: e.target.value })}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      >
+                        {f.options.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center gap-4">
+                <button
+                  type="submit"
+                  disabled={predicting}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-sm font-medium"
+                >
+                  <TrendingUp className="w-4 h-4" />
+                  {predicting ? 'Predicting...' : 'Predict'}
+                </button>
+
+                {prediction && (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 text-sm">
+                    <Sparkles className="w-4 h-4 text-teal-600" />
+                    <span>
+                      Predicted <strong>{prediction.target_col}</strong>:{' '}
+                      <strong className="text-lg">{prediction.predicted_value}</strong>
+                    </span>
+                  </div>
+                )}
+              </div>
+            </form>
+          </ChartCard>
+        </>
+      )}
+    </div>
+  );
+}
