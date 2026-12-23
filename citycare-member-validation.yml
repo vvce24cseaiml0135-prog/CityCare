@@ -1,0 +1,31 @@
+
+name: CityCare Member Contributions
+
+on:
+  push:
+    branches:
+      - member-1-demand-prediction
+      - member-2-complaint-classification
+      - member-3-maintenance-clustering
+
+jobs:
+  validate:
+    name: Validate Member Branch
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout member branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check Python syntax
+        run: python -m compileall -q backend
+
+      - name: Display contribution document
+        run: |
+          git branch --show-current
+          ls MEMBER-*-WORK.md
